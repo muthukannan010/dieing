@@ -3,8 +3,6 @@ const cookieParser = require('cookie-parser');
 const path = require('path');
 require('dotenv').config();
 
-const db = require('./config/db');
-const dbSchema = require('./models/dbSchema');
 const webRoutes = require('./routes/webRoutes');
 const authRoutes = require('./routes/authRoutes');
 const apiRoutes = require('./routes/apiRoutes');
@@ -41,12 +39,14 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Initialize database and start server
+// Initialize and start the local development server. Vercel imports this file
+// as a request handler and must not run database seeding or bind a port.
 async function startServer() {
   try {
-    // Setup tables and mock values
+    const db = require('./config/db');
+    const dbSchema = require('./models/dbSchema');
     await dbSchema.setupSchema();
-    
+
     app.listen(PORT, () => {
       console.log(`===================================================`);
       console.log(` DyeTech Pro Engine Started Successfully!`);
@@ -60,5 +60,8 @@ async function startServer() {
   }
 }
 
-startServer();
-// Schema reloaded
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = app;

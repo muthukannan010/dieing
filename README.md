@@ -179,6 +179,24 @@ http://localhost:3000
 
 ---
 
+# ☁️ Deploying to Vercel
+
+Vercel serves the Express application through `api/index.js`. Configure these
+environment variables in the Vercel project settings:
+
+```env
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_KEY=your_supabase_service_key
+JWT_SECRET=your_long_random_secret
+```
+
+Run `supabase_migration.sql` once in the Supabase SQL Editor before deploying.
+For a fresh database, run `npm start` locally once with the same Supabase
+environment variables to seed the initial demo records, then stop the local
+server. The Vercel function does not run database seeding on each cold start.
+
+---
+
 # 🗄️ Database Configuration
 
 ## SQLite (Development)
