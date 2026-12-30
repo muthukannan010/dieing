@@ -7,7 +7,7 @@ from typing import Any
 
 import bcrypt
 import jwt
-from flask import Blueprint, g, jsonify, request, send_file
+from flask import Blueprint, current_app, g, jsonify, request, send_file
 from openpyxl import Workbook
 
 from backend.auth import ROLES, require_roles
@@ -102,9 +102,22 @@ def _hsl_hex(hue: int, saturation: int, lightness: int) -> str:
 
 
 @api.get("/auth/me")
-@require_roles()
 def current_user():
-    return jsonify(success=True, data={key: g.user.get(key) for key in ("id", "username", "email", "role")})
+    token = request.cookies.get("token")
+    authorization = request.headers.get("Authorization", "")
+    if not token and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    if not token:
+        return jsonify(success=True, data=None)
+    try:
+        user = jwt.decode(token, get_jwt_secret(), algorithms=["HS256"])
+    except jwt.PyJWTError:
+        response = jsonify(success=True, data=None)
+        response.delete_cookie("token", httponly=True, samesite="Lax")
+        return response
+    except RuntimeError as error:
+        return _error(str(error), 500)
+    return jsonify(success=True, data={key: user.get(key) for key in ("id", "username", "email", "role")})
 
 
 @api.post("/auth/register")
@@ -131,7 +144,7 @@ def register():
                 db.table("customers").insert({"name": username, "email": email}).execute()
         return jsonify(success=True, message="Registration successful! You can now log in."), 201
     except Exception:
-        api.logger.exception("Registration failed")
+        current_app.logger.exception("Registration failed")
         return _error("Internal server error.", 500)
 
 
@@ -163,7 +176,7 @@ def login():
         )
         return response
     except Exception:
-        api.logger.exception("Login failed")
+        current_app.logger.exception("Login failed")
         return _error("Internal server error.", 500)
 
 
@@ -178,7 +191,7 @@ def forgot_password():
             return _error("No user registered with this email.", 404)
         return jsonify(success=True, message="Password reset link sent to your email. (Simulated)")
     except Exception:
-        api.logger.exception("Password recovery lookup failed")
+        current_app.logger.exception("Password recovery lookup failed")
         return _error("Internal server error.", 500)
 
 
@@ -271,7 +284,7 @@ def dashboard_stats():
         }
         return jsonify(success=True, data=data)
     except Exception:
-        api.logger.exception("Dashboard data retrieval failed")
+        current_app.logger.exception("Dashboard data retrieval failed")
         return _error("Failed to retrieve dashboard stats.", 500)
 
 
@@ -359,7 +372,7 @@ def colors():
         result = get_supabase().table("colors").select("*").order("name").execute().data
         return jsonify(success=True, data=result or [])
     except Exception:
-        api.logger.exception("Colors lookup failed")
+        current_app.logger.exception("Colors lookup failed")
         return _error("Failed to retrieve colors database.", 500)
 
 
@@ -393,7 +406,7 @@ def recipes():
             result = db.table("recipes").select("*").order("name").execute().data
             return jsonify(success=True, data=result or [])
         except Exception:
-            api.logger.exception("Recipe list lookup failed")
+            current_app.logger.exception("Recipe list lookup failed")
             return _error("Failed to retrieve dye recipes.", 500)
     body = _json_body()
     if not body.get("name") or not body.get("color_name"):
@@ -415,7 +428,7 @@ def recipes():
     except (TypeError, ValueError):
         return _error("Recipe values must be valid numbers.")
     except Exception:
-        api.logger.exception("Recipe creation failed")
+        current_app.logger.exception("Recipe creation failed")
         return _error("Failed to create recipe.", 500)
 
 
@@ -428,7 +441,7 @@ def recipe_detail(recipe_id: int):
             db.table("recipes").delete().eq("id", recipe_id).execute()
             return jsonify(success=True, message="Recipe deleted successfully.")
         except Exception:
-            api.logger.exception("Recipe deletion failed")
+            current_app.logger.exception("Recipe deletion failed")
             return _error("Failed to delete recipe.", 500)
     body = _json_body()
     try:
@@ -452,7 +465,7 @@ def recipe_detail(recipe_id: int):
     except (TypeError, ValueError):
         return _error("Recipe values must be valid numbers.")
     except Exception:
-        api.logger.exception("Recipe update failed")
+        current_app.logger.exception("Recipe update failed")
         return _error("Failed to update recipe.", 500)
 
 
@@ -468,7 +481,7 @@ def clone_recipe(recipe_id: int):
         get_supabase().table("recipes").insert(cloned).execute()
         return jsonify(success=True, message="Recipe cloned successfully as a new draft."), 201
     except Exception:
-        api.logger.exception("Recipe clone failed")
+        current_app.logger.exception("Recipe clone failed")
         return _error("Failed to clone recipe.", 500)
 
 
@@ -485,7 +498,7 @@ def inventory():
             suppliers = [] if is_map_role else db.table("suppliers").select("id, name").order("name").execute().data or []
             return jsonify(success=True, data={"items": items, "suppliers": suppliers})
         except Exception:
-            api.logger.exception("Inventory lookup failed")
+            current_app.logger.exception("Inventory lookup failed")
             return _error("Failed to retrieve stock list.", 500)
     if g.user.get("role") not in ("Super Admin", "Factory Manager", "Inventory Manager"):
         return _error("Access forbidden. Insufficient permissions.", 403)
@@ -509,7 +522,7 @@ def inventory():
     except ValueError as error:
         return _error(str(error))
     except Exception:
-        api.logger.exception("Inventory item creation failed")
+        current_app.logger.exception("Inventory item creation failed")
         return _error("Failed to add item to stock.", 500)
 
 
@@ -539,7 +552,7 @@ def adjust_inventory(item_id: int):
     except ValueError as error:
         return _error(str(error))
     except Exception:
-        api.logger.exception("Stock adjustment failed")
+        current_app.logger.exception("Stock adjustment failed")
         return _error("Failed to adjust stock.", 500)
 
 
@@ -550,7 +563,7 @@ def delete_inventory(item_id: int):
         get_supabase().table("inventory").delete().eq("id", item_id).execute()
         return jsonify(success=True, message="Item deleted from inventory.")
     except Exception:
-        api.logger.exception("Inventory deletion failed")
+        current_app.logger.exception("Inventory deletion failed")
         return _error("Failed to remove inventory item.", 500)
 
 
@@ -568,7 +581,7 @@ def suppliers():
         db.table("suppliers").insert({key: body.get(key) for key in ("name", "contact_person", "phone", "email")}).execute()
         return jsonify(success=True, message="Supplier registered successfully."), 201
     except Exception:
-        api.logger.exception("Supplier request failed")
+        current_app.logger.exception("Supplier request failed")
         return _error("Failed to retrieve or register supplier.", 500)
 
 
@@ -596,7 +609,7 @@ def machines():
         ).execute()
         return jsonify(success=True, message="Machine registered successfully."), 201
     except Exception:
-        api.logger.exception("Machine request failed")
+        current_app.logger.exception("Machine request failed")
         return _error("Failed to retrieve or register machine.", 500)
 
 
@@ -610,7 +623,7 @@ def update_machine_status(machine_id: int):
         get_supabase().table("machines").update({"status": status}).eq("id", machine_id).execute()
         return jsonify(success=True, message="Machine status updated.")
     except Exception:
-        api.logger.exception("Machine status update failed")
+        current_app.logger.exception("Machine status update failed")
         return _error("Failed to update machine status.", 500)
 
 
@@ -621,7 +634,7 @@ def delete_machine(machine_id: int):
         get_supabase().table("machines").delete().eq("id", machine_id).execute()
         return jsonify(success=True, message="Machine removed from the system.")
     except Exception:
-        api.logger.exception("Machine deletion failed")
+        current_app.logger.exception("Machine deletion failed")
         return _error("Failed to delete machine.", 500)
 
 
@@ -648,7 +661,7 @@ def get_orders():
         fabrics = db.table("fabric_types").select("id, name").order("name").execute().data or []
         return jsonify(success=True, data={"orders": [_flatten_order(order) for order in data], "customers": customers, "fabricTypes": fabrics})
     except Exception:
-        api.logger.exception("Order lookup failed")
+        current_app.logger.exception("Order lookup failed")
         return _error("Failed to retrieve orders.", 500)
 
 
@@ -683,12 +696,12 @@ def create_order():
         try:
             get_supabase().table("activity_logs").insert({"user_id": g.user.get("id"), "action": f"Created new order: {order_no}"}).execute()
         except Exception:
-            api.logger.exception("Order activity log could not be written")
+            current_app.logger.exception("Order activity log could not be written")
         return jsonify(success=True, message="Order created successfully.", orderId=(result or {}).get("id")), 201
     except (TypeError, ValueError) as error:
         return _error(str(error))
     except Exception:
-        api.logger.exception("Order creation failed")
+        current_app.logger.exception("Order creation failed")
         return _error("Failed to create order.", 500)
 
 
@@ -714,7 +727,7 @@ def update_order(order_id: int):
     except (KeyError, TypeError, ValueError) as error:
         return _error(str(error))
     except Exception:
-        api.logger.exception("Order update failed")
+        current_app.logger.exception("Order update failed")
         return _error("Failed to update order details.", 500)
 
 
@@ -728,7 +741,7 @@ def update_order_status(order_id: int):
         get_supabase().table("orders").update({"status": status}).eq("id", order_id).execute()
         return jsonify(success=True, message="Order status updated successfully.")
     except Exception:
-        api.logger.exception("Order status update failed")
+        current_app.logger.exception("Order status update failed")
         return _error("Failed to update order status.", 500)
 
 
@@ -739,7 +752,7 @@ def delete_order(order_id: int):
         get_supabase().table("orders").delete().eq("id", order_id).execute()
         return jsonify(success=True, message="Order deleted successfully.")
     except Exception:
-        api.logger.exception("Order deletion failed")
+        current_app.logger.exception("Order deletion failed")
         return _error("Failed to delete order.", 500)
 
 
@@ -764,7 +777,7 @@ def get_batches():
         recipes_data = _rows("recipes", "id, name")
         return jsonify(success=True, data={"batches": flat, "orders": orders, "machines": machines, "recipes": recipes_data})
     except Exception:
-        api.logger.exception("Production batch lookup failed")
+        current_app.logger.exception("Production batch lookup failed")
         return _error("Failed to retrieve production batches.", 500)
 
 
@@ -793,7 +806,7 @@ def create_batch():
         db.table("orders").update({"status": "Scheduled"}).eq("id", batch["order_id"]).execute()
         return jsonify(success=True, message="Production batch initiated and machine scheduled."), 201
     except Exception:
-        api.logger.exception("Production batch creation failed")
+        current_app.logger.exception("Production batch creation failed")
         return _error("Failed to create production batch.", 500)
 
 
@@ -819,7 +832,7 @@ def update_batch_status(batch_id: int):
         db.table("production_batches").update(changes).eq("id", batch_id).execute()
         return jsonify(success=True, message="Batch status updated successfully.")
     except Exception:
-        api.logger.exception("Batch status update failed")
+        current_app.logger.exception("Batch status update failed")
         return _error("Failed to update batch status.", 500)
 
 
@@ -834,7 +847,7 @@ def delete_batch(batch_id: int):
         db.table("production_batches").delete().eq("id", batch_id).execute()
         return jsonify(success=True, message="Batch tracking log deleted.")
     except Exception:
-        api.logger.exception("Batch deletion failed")
+        current_app.logger.exception("Batch deletion failed")
         return _error("Failed to delete batch.", 500)
 
 
@@ -881,7 +894,7 @@ def reports():
             title, summary = titles[report_type]
         return jsonify(success=True, data={"title": title, "summary": summary, "totalOrders": len(orders), "completedOrders": completed, "totalFabricWeight": total_quantity, "tableData": rows})
     except Exception:
-        api.logger.exception("Report generation failed")
+        current_app.logger.exception("Report generation failed")
         return _error("Failed to generate report data.", 500)
 
 
@@ -929,6 +942,6 @@ def export_report():
             download_name=f"texcolor_report_{report_type}.xlsx",
         )
     except Exception:
-        api.logger.exception("Report spreadsheet export failed")
+        current_app.logger.exception("Report spreadsheet export failed")
         return _error("Failed to export report spreadsheet.", 500)
 
