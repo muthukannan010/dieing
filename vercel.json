@@ -1,13 +1,21 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist",
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "/api/index.py"
+    },
+    {
       "source": "/(.*)",
-      "destination": "/api/index"
+      "destination": "/index.html"
     }
   ],
   "functions": {
-    "api/index.js": {
-      "includeFiles": "{public,views}/**"
+    "api/index.py": {
+      "includeFiles": "backend/**"
     }
   }
 }
