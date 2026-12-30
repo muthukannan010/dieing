@@ -92,6 +92,24 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json["success"])
 
+    def test_auth_session_check_returns_anonymous_for_missing_token(self):
+        response = self.client.get("/api/auth/me")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json["data"])
+
+    def test_auth_session_check_returns_current_user(self):
+        self.client.set_cookie("token", self.token)
+        response = self.client.get("/api/auth/me")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["data"]["username"], "admin")
+
+    def test_auth_session_check_clears_invalid_token(self):
+        self.client.set_cookie("token", "invalid")
+        response = self.client.get("/api/auth/me")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json["data"])
+        self.assertIn("token=;", response.headers["Set-Cookie"])
+
     def test_calculator_requires_authentication(self):
         response = self.client.post("/api/calculate/fabric", json={"gsm": 200, "width": 1.8, "length": 1000})
         self.assertEqual(response.status_code, 401)
@@ -134,6 +152,16 @@ class ApiTests(unittest.TestCase):
                 json={"username": "attacker", "email": "attacker@example.test", "password": "password123", "role": "Super Admin"},
             )
         self.assertEqual(response.status_code, 403)
+
+    def test_registration_logs_database_initialization_failure(self):
+        with patch("backend.api.get_supabase", side_effect=RuntimeError("Supabase client unavailable")):
+            with self.assertLogs("backend.app", level="ERROR"):
+                response = self.client.post(
+                    "/api/auth/register",
+                    json={"username": "newuser", "email": "newuser@example.test", "password": "password123"},
+                )
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json["message"], "Internal server error.")
 
     def test_customer_dashboard_queries_only_the_customer_records(self):
         database = FakeDatabase()

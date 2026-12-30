@@ -25,7 +25,7 @@ vercel.json               Vercel build and routing configuration
 ## Requirements
 
 - Node.js 20 or newer
-- Python 3.10 or newer
+- Python 3.11 or newer
 - A Supabase project
 
 ## Local development
@@ -49,7 +49,7 @@ vercel.json               Vercel build and routing configuration
 
    ```env
    SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_KEY=your_supabase_service_role_key
+   SUPABASE_KEY=your_supabase_secret_key
    JWT_SECRET=replace_with_a_long_random_secret
    ```
 
@@ -85,12 +85,13 @@ Set these Vercel environment variables for every deployment environment:
 
 ```env
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_KEY=your_supabase_service_role_key
+SUPABASE_KEY=your_supabase_secret_key
 JWT_SECRET=replace_with_a_long_random_secret
 ```
 
-Run `supabase_migration.sql` once before using the app. Keep the Supabase
-service-role key and JWT secret private. Public sign-up creates customer
+Run `supabase_migration.sql` once before using the app. Use the Supabase secret
+key for `SUPABASE_KEY`; it stays on the backend and must never be exposed to the
+frontend. Keep it and `JWT_SECRET` private. Public sign-up creates customer
 accounts; staff roles must be provisioned by an administrator.
 
 The Vercel project uses the **Other** framework preset so the static React
