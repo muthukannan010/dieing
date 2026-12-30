@@ -1,372 +1,101 @@
-<div align="center">
+# DyeTech Pro
 
-# 🚀 DyeTech Pro – Smart Dyeing Factory Management System
+DyeTech Pro is a textile dyeing ERP with a React single-page frontend, a Flask
+API, and Supabase as its database.
 
-<img src="public/images/logo.svg" width="160" alt="DyeTech Pro Logo">
-
-### Enterprise ERP Platform for Textile Dyeing Industries
-
-<p>
-  <img src="https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js&logoColor=white">
-  <img src="https://img.shields.io/badge/Express.js-4.x-000000?logo=express&logoColor=white">
-  <img src="https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql&logoColor=white">
-  <img src="https://img.shields.io/badge/SQLite-Supported-003B57?logo=sqlite&logoColor=white">
-  <img src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript&logoColor=black">
-  <img src="https://img.shields.io/badge/EJS-Template-B4CA65">
-  <img src="https://img.shields.io/badge/License-MIT-success">
-  <img src="https://img.shields.io/badge/Version-1.0-brightgreen">
-</p>
-
-*A complete enterprise ERP solution for Textile Dyeing Industries.*
-
-</div>
-
----
-
-# 📖 Overview
-
-**DyeTech Pro** is a full-stack Enterprise Resource Planning (ERP) platform developed specifically for textile dyeing industries. The application automates and manages the complete textile production lifecycle, including customer management, order processing, production planning, inventory management, dye recipe calculations, machine monitoring, chemical tracking, analytics, and business reporting.
-
-Built using the **MVC architecture**, the platform provides secure authentication, role-based access control, responsive dashboards, and modern UI components to streamline textile manufacturing operations.
-
----
-
-# ✨ Key Features
-
-- 🔐 JWT Authentication & Secure Login
-- 👥 Role-Based Access Control (RBAC)
-- 📦 Customer & Order Management
-- 🏭 Production Planning & Batch Tracking
-- 🧪 Chemical & Dye Management
-- 🎨 Color Recipe Management
-- ⚖️ Fabric Weight & Dye Calculators
-- 📊 Interactive Dashboard & Analytics
-- 📑 PDF & Excel Report Generation
-- 📦 Inventory & Supplier Management
-- 📱 Fully Responsive Design
-- 🌙 Dark Mode Support
-- 🔔 Notification System
-- 📈 Production Monitoring
-- 🛡️ Audit Logging
-
----
-
-# 🏗️ System Architecture
+## Project structure
 
 ```text
-Browser (Client)
-        │
-        ▼
-Express.js Server
-        │
-        ▼
-Controllers (MVC)
-        │
-        ▼
-Services & Middleware
-        │
-        ▼
-MySQL / SQLite Database
+api/
+  index.py                Vercel Python function entry point
+backend/
+  api.py                  Flask API routes
+  app.py                  Flask application
+  auth.py                 JWT and role authorization
+  config.py               Supabase and JWT configuration
+  tests/                  Python API tests
+frontend/
+  public/                 Static CSS and images
+  src/                    React application, pages, and components
+  vite.config.js          Vite configuration
+requirements.txt          Python dependencies
+vercel.json               Vercel build and routing configuration
 ```
 
----
+## Requirements
 
-# 👨‍💼 User Roles
+- Node.js 20 or newer
+- Python 3.10 or newer
+- A Supabase project
 
-| Role | Description |
-|------|-------------|
-| 👤 Customer | Create and track dyeing orders |
-| ⚙️ Machine Operator | Manage assigned production batches |
-| 📦 Inventory Manager | Handle chemical and stock management |
-| 🏭 Production Supervisor | Monitor production workflow |
-| 👨‍💼 Factory Manager | Manage factory operations |
-| 👑 Super Admin | Complete ERP administration |
+## Local development
 
----
+1. Install frontend dependencies:
 
-# 🛠️ Technology Stack
+   ```bash
+   npm install
+   ```
 
-## Frontend
+2. Create and activate a Python virtual environment, then install the backend
+   dependencies:
 
-- HTML5
-- CSS3
-- JavaScript (ES6)
-- EJS
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
 
-## Backend
+3. Create a `.env` file in the repository root:
 
-- Node.js
-- Express.js
+   ```env
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_KEY=your_supabase_service_role_key
+   JWT_SECRET=replace_with_a_long_random_secret
+   ```
 
-## Database
+4. Run `supabase_migration.sql` in the Supabase SQL Editor. Start the backend
+   and frontend in separate terminals:
 
-- MySQL
-- SQLite
+   ```bash
+   python -m backend.app
+   ```
 
-## Authentication
+   ```bash
+   npm run dev
+   ```
 
-- JWT
-- HTTP Only Cookies
-- bcrypt
+The Vite development server proxies `/api` requests to Flask at
+`http://127.0.0.1:5000` by default. Set `PORT` for a different Flask port, or
+set `API_ORIGIN` to a complete backend URL.
 
-## Libraries
-
-- Chart.js
-- ApexCharts
-- DataTables
-- PDFKit
-- ExcelJS
-- QRCode.js
-
----
-
-# 📂 Project Structure
-
-```text
-deying-portal/
-│
-├── config/
-├── controllers/
-├── middleware/
-├── models/
-├── public/
-│   ├── css/
-│   ├── js/
-│   ├── images/
-│   └── icons/
-├── routes/
-├── views/
-├── database/
-├── .env
-├── package.json
-├── schema.sql
-└── server.js
-```
-
----
-
-# ⚙️ Installation
-
-Clone the repository
+## Production build and tests
 
 ```bash
-git clone https://github.com/yourusername/dyetech-pro.git
+npm run build
+python -m unittest discover -s backend/tests -v
 ```
 
-Move into the project
+## Deploying to Vercel
 
-```bash
-cd dyetech-pro
-```
+Import the repository as a Vercel project. `vercel.json` builds the React app
+into `frontend/dist`, serves it as a static site, and routes `/api/*` requests
+to `api/index.py`.
 
-Install dependencies
-
-```bash
-npm install
-```
-
-Start the application
-
-```bash
-npm start
-```
-
-Visit
-
-```
-http://localhost:3000
-```
-
----
-
-# ☁️ Deploying to Vercel
-
-Vercel serves the Express application through `api/index.js`. Configure these
-environment variables in the Vercel project settings:
+Set these Vercel environment variables for every deployment environment:
 
 ```env
-SUPABASE_URL=your_supabase_project_url
-SUPABASE_KEY=your_supabase_service_key
-JWT_SECRET=your_long_random_secret
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your_supabase_service_role_key
+JWT_SECRET=replace_with_a_long_random_secret
 ```
 
-Run `supabase_migration.sql` once in the Supabase SQL Editor before deploying.
-For a fresh database, run `npm start` locally once with the same Supabase
-environment variables to seed the initial demo records, then stop the local
-server. The Vercel function does not run database seeding on each cold start.
+Run `supabase_migration.sql` once before using the app. Keep the Supabase
+service-role key and JWT secret private. Public sign-up creates customer
+accounts; staff roles must be provisioned by an administrator.
 
----
+The Vercel project uses the **Other** framework preset so the static React
+build and the Python function in `api/` are deployed together rather than
+Vercel routing every request through Flask.
 
-# 🗄️ Database Configuration
-
-## SQLite (Development)
-
-No configuration required.
-
-The application automatically creates:
-
-- Database
-- Tables
-- Demo Data
-- Default Users
-
----
-
-## MySQL (Production)
-
-Create a `.env` file.
-
-```env
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=password
-DB_NAME=dyetech_pro
-
-JWT_SECRET=your_secret_key
-```
-
----
-
-# 🔑 Default Login Credentials
-
-## 👑 Super Admin
-
-Username
-
-```
-admin
-```
-
-Password
-
-```
-admin123
-```
-
----
-
-## 👨‍💼 Factory Manager
-
-Username
-
-```
-manager
-```
-
-Password
-
-```
-manager123
-```
-
----
-
-## ⚙️ Machine Operator
-
-Username
-
-```
-operator
-```
-
-Password
-
-```
-operator123
-```
-
----
-
-# 📊 ERP Modules
-
-- Customer Management
-- Order Management
-- Production Management
-- Batch Scheduling
-- Machine Management
-- Chemical Management
-- Dye Recipe Management
-- Inventory Management
-- Reports
-- Analytics Dashboard
-- Notifications
-- User Management
-- Settings
-
----
-
-# 🔒 Security Features
-
-- JWT Authentication
-- Password Encryption
-- Protected Routes
-- Session Management
-- Role-Based Authorization
-- Secure Cookies
-- Audit Logs
-- Browser Cache Prevention
-
----
-
-# 📈 Future Enhancements
-
-- AI Color Prediction
-- IoT Machine Integration
-- Barcode Scanner
-- QR Code Tracking
-- Mobile Application
-- Email Notifications
-- SMS Notifications
-- Cloud Deployment
-- Multi-Factory Support
-- AI Production Forecasting
-
----
-
-# 👨‍💻 Developer
-
-**Muthukannan K**
-
-B.Tech – Artificial Intelligence & Data Science
-
-- GitHub: https://github.com/muthukannan010
-- LinkedIn: *(Add your LinkedIn profile)*
-- Email: *(Add your email address)*
-
----
-
-# 🤝 Contributing
-
-Contributions, issues, and feature requests are welcome.
-
-If you'd like to contribute:
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Commit your changes.
-4. Submit a Pull Request.
-
----
-
-# ⭐ Support
-
-If you found this project useful, please consider giving it a **Star ⭐** on GitHub.
-
----
-
-# 📜 License
-
-This project is licensed under the **MIT License**.
-
----
-
-<div align="center">
-
-### 🚀 DyeTech Pro – Smart Dyeing Factory Management System
-
-**Digitizing Textile Manufacturing with Enterprise ERP Solutions**
-
-Made with ❤️ by **Muthukannan K**
-
-</div>
+The former public demo-reset endpoint is intentionally not exposed by the new
+API because it deleted all application data without authentication.
