@@ -76,7 +76,8 @@ export default function Layout() {
 
   return (
     <div className="erp-container">
-      <aside className={`floating-sidebar ${menuOpen ? 'sidebar-mobile-open' : ''}`}>
+      {menuOpen && <button className="sidebar-scrim" type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
+      <aside className={`floating-sidebar ${menuOpen ? 'sidebar-mobile-open' : ''}`} aria-label="Main navigation">
         <div className="sidebar-logo">
           <Link to="/dashboard" className="logo-brand"><i className="fa-solid fa-industry" /> <span>TEXCOLOR ERP</span></Link>
           <button className="mobile-sidebar-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><i className="fa-solid fa-xmark" /></button>
@@ -101,7 +102,7 @@ export default function Layout() {
       </aside>
       <main className="erp-main">
         <div className="app-mobile-header">
-          <button className="mobile-menu-toggle" onClick={() => setMenuOpen(true)} aria-label="Open menu"><i className="fa-solid fa-bars" /></button>
+          <button className="mobile-menu-toggle" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><i className="fa-solid fa-bars" /></button>
           <span className="logo-brand">TEXCOLOR ERP</span>
         </div>
         <div className="global-actions">
